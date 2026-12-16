@@ -135,7 +135,7 @@ class ExtractionResult(BaseModel):
 | Room comes from the guest's form, never the model | API contract |
 | Output parsed with Pydantic; any parse error → review | `llm.py` |
 | `needs_review = true`, or zero items → review; nothing is created | service |
-| LLM exception or 10s timeout → review, reason "AI unavailable" | service |
+| LLM exception or 8s timeout → review, reason "AI unavailable" | service |
 | Primary model fails → try fallback model once, then review | `llm.py` |
 | Stuck `pending` > 2 min shown in the inbox | inbox query |
 
@@ -178,8 +178,8 @@ Settings: `temperature = 0`, `response_format` JSON schema when the model suppor
 
 ## Security and abuse (public demo)
 - No secrets in the client or the repo; `.env` is git-ignored.
-- Guest requests: 500-char limit, LLM timeout, and a rate limit per IP (e.g. 5/min) checked by counting that IP's recent rows in `guest_requests`. The IP is stored only as a hash.
-- The guest's text is sent to the LLM as data, delimited, with output strictly validated, so prompt injection can at worst produce a request that goes to review.
+- Guest requests: 500-char limit, LLM timeout, and a rate limit per IP (e.g. 5/min) checked by counting that IP's recent rows in `guest_requests`. The IP is stored only as a keyed hash (HMAC) that changes daily.
+- The guest's text is sent to the LLM as a JSON string (so it can't close a delimiter and add instructions), with output strictly validated, so prompt injection can at worst produce a request that goes to review.
 - Anyone can change demo data; *Reset demo* restores it.
 
 ## Tests

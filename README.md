@@ -65,17 +65,40 @@ It builds the app and starts its own API on port 8001 with a separate `backend/e
 To run it against a deployed site instead: `BASE_URL=https://housekeeping-board-beta.vercel.app npm run test:e2e` (it resets that site's demo data).
 
 ## Decisions
-_Draft — finalised for the submission note._
-- **Restraint:** no logins, WebSockets or extra features; the brief asks for a demo anyone can open, and polling is enough for 10 rooms.
-- **One code path for booking changes:** the board's buttons and the events feed both go through `apply_booking_event`, so duplicates and late events are handled the same way everywhere.
-- **The database enforces one open cleaning task per room**, not just the code.
-- **AI never decides the room and never writes straight to the board unchecked:** the guest picks the room, the text is saved first, the output is validated, and anything doubtful goes to a person.
-- **Free LLM via OpenRouter,** behind one function, so the provider can change without touching the rest.
-- **Hosted free on Vercel + Neon:** the React app and the FastAPI function share one domain, nothing sleeps, and every push deploys.
-- **Check in** was added (not in the brief) so a room can go round the full cycle in the demo.
+- I kept it small: no logins, WebSockets or extra screens. The brief asks for a demo anyone can open, and polling every 5 seconds is plenty for 10 rooms.
+- The board's buttons and the booking feed share one code path, `apply_booking_event`, so repeated and late events are handled the same way everywhere. A staff checkout is just an event with a fresh id.
+- A partial unique index in the database allows only one open cleaning task per room, so a race can't create a second one.
+- The AI can't put anything on the board unchecked. The guest picks the room, the text is saved before the model is called, the output is validated with Pydantic, and anything unclear (or any error) goes to a person in the *Needs review* inbox.
+- The model is a free one on OpenRouter, behind one function (`extract_request`) with a fallback model. Switching provider means changing one file, and the tests use a fake.
+- It's hosted free on Vercel and Neon. The React app and the FastAPI function share one domain, so there's no CORS setup and nothing goes to sleep.
+- I added Check in, which the brief doesn't ask for, so a room can go round the whole cycle in the demo.
+- The design takes the colours, type and square corners of [cervo.swiss](https://cervo.swiss/en) but uses its own layout ([audit](docs/UI_AUDIT_CERVO.md)).
 
-## Trade-offs and what's next
-_To be filled in._
+## Trade-offs
+- Changes reach other phones by polling, so two people see each other's updates within 5 seconds. That works for one floor; a big hotel would want live updates.
+- The AI call runs inside the request, so the guest waits a few seconds for the answer. A queue would make the page faster but adds moving parts. A request that never finishes shows up in the review inbox after 2 minutes, so it isn't lost.
+- Free models are rate-limited and get added and removed. Two of the ones I tried returned 429 most of the time, which is why the model is an environment variable. When both models fail, the request goes to review.
+- There are no accounts, so anyone with the link can reset the demo. A real hotel would need logins.
+- Tables are created on start-up, with no migrations tool. I'd add Alembic once the schema has to change with real data in it.
+- *Reset demo* and *Dismiss* ask for confirmation. Undo would be nicer, but it needs soft deletes.
+
+## What I'd do next
+1. Move to a paid LLM provider that doesn't keep prompts, since real guest messages are personal data.
+2. Show staff the guest's own words next to each task the AI created, so they can check it at a glance.
+3. Accept guest requests in any language and translate them for staff.
+4. Mark urgent requests (a leak before towels) and send the guest a short reply saying what will happen.
+5. Add logins with two roles, housekeeper and supervisor, where only supervisors can reset or dismiss.
+6. Replace polling with server-sent events once there are more rooms or more people on the board.
 
 ## How I used AI tools
-_To be filled in._
+I built this with Claude Code, one phase at a time. Claude drafted the plan and the PRD, architecture, API and data model docs; I made the product calls (scope, the review inbox as the AI feature, the hosting) and approved each phase before the next one started.
+
+For the design I picked cervo.swiss as the reference. Claude audited it in a browser (fonts, colours, components, accessibility) and proposed a design system, and I approved it before any UI code was written.
+
+Claude wrote most of the code and the tests. Each change ran against the pytest suite, and the front end against a Playwright test on a phone-sized screen.
+
+Before submitting I ran two reviews on the finished app. A UI audit (Vercel's web interface guidelines plus an axe accessibility scan) found that error messages were hidden behind open sheets, and a contrast problem on the guest page. A code review found that two demo resets at the same moment failed, and that one bad line in a booking feed rejected the whole batch. Each fix came with a test.
+
+It needed correcting along the way. The first free model it chose was rate-limited most of the time, and its first fix for the hidden error message didn't work, because a modal dialog makes everything outside it unreachable. Running the tests and the app caught both.
+
+The guest-request feature itself uses a free model through OpenRouter, as described above.
