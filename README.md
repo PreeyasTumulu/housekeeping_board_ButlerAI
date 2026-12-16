@@ -55,6 +55,14 @@ cd backend && uv run pytest
 ```
 The tests use an in-memory database and a fake LLM, so they need no key or network.
 
+Front-end smoke test (Playwright, phone size: check out → assign cleaner → mark cleaned):
+```bash
+cd frontend
+npx playwright install chromium   # first time only
+npm run test:e2e
+```
+It builds the app and starts its own API on port 8001 with a separate `backend/e2e.db`, so it never touches your dev servers or data.
+
 ## Decisions
 _Draft — finalised for the submission note._
 - **Restraint:** no logins, WebSockets or extra features; the brief asks for a demo anyone can open, and polling is enough for 10 rooms.

@@ -1,0 +1,27 @@
+import { defineConfig, devices } from '@playwright/test'
+
+// Own ports and own SQLite file, so the test never touches the dev servers or dev data.
+const API = 'http://127.0.0.1:8001'
+const WEB = 'http://127.0.0.1:5174'
+
+export default defineConfig({
+  testDir: 'e2e',
+  retries: process.env.CI ? 1 : 0,
+  use: { baseURL: WEB, ...devices['iPhone 13'], browserName: 'chromium', trace: 'retain-on-failure' },
+  webServer: [
+    {
+      command: 'uv run uvicorn app.main:app --port 8001',
+      cwd: '../backend',
+      env: { DATABASE_URL: 'sqlite:///./e2e.db', OPENROUTER_API_KEY: '' },
+      url: `${API}/api/health`,
+      reuseExistingServer: false,
+    },
+    {
+      command: 'npm run build && npx vite preview --host 127.0.0.1 --port 5174 --strictPort',
+      env: { API_URL: API },
+      url: WEB,
+      timeout: 120_000,
+      reuseExistingServer: false,
+    },
+  ],
+})
