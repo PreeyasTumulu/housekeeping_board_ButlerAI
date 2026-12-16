@@ -22,26 +22,29 @@ Built for the Butler AI engineering internship exercise.
 - [Plan](docs/PLAN.md)
 
 ## Run locally
-_To be filled in once the code exists._ Outline:
+Needs Python 3.12+ and [uv](https://docs.astral.sh/uv/).
 
 ```bash
-# back end
 cd backend
-cp .env.example .env        # add OPENROUTER_API_KEY
+cp .env.example .env        # add OPENROUTER_API_KEY; without it, guest requests go to review
 uv sync
-uv run fastapi dev app/main.py
-
-# front end
-cd frontend
-npm install
-npm run dev
+uv run --env-file .env uvicorn app.main:app --reload
 ```
+The API is at http://127.0.0.1:8000/api, with interactive docs at `/api/docs`. Locally it uses a SQLite file (`housekeeping.db`) seeded with 10 rooms on first request.
+
+Load the brief's sample booking events:
+```bash
+curl -X POST http://127.0.0.1:8000/api/events -H "Content-Type: application/x-ndjson" \
+  --data-binary @tests/fixtures/events.jsonl
+```
+
+_Front end: to be added._
 
 ## Tests
 ```bash
 cd backend && uv run pytest
-cd frontend && npx playwright test
 ```
+The tests use an in-memory database and a fake LLM, so they need no key or network.
 
 ## Decisions
 _Draft — finalised for the submission note._

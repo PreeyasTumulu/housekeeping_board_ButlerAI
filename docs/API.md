@@ -1,6 +1,6 @@
 # API
 
-Base path `/api`. JSON in and out. FastAPI also serves interactive docs at `/docs`.
+Base path `/api`. JSON in and out. FastAPI also serves interactive docs at `/api/docs` (under `/api` so Vercel routes them to the Python function). `GET /api/health` returns `{"ok": true}`.
 Names are plural nouns; actions that aren't simple field updates are verbs under the resource (`/rooms/{number}/checkout`), so each button on the board maps to one call.
 
 ## Errors
