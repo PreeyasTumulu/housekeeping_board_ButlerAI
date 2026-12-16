@@ -9,3 +9,6 @@ dist/
 
 .env*
 !.env.example
+
+# Brag launch video output (rendered media, not source)
+brag-output/
