@@ -1,0 +1,8 @@
+**/node_modules
+backend/.venv
+**/*.db
+**/.env
+frontend/dist
+frontend/test-results
+frontend/playwright-report
+.claude
