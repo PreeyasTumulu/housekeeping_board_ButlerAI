@@ -146,7 +146,7 @@ Provider: **OpenRouter, free models** (OpenAI-compatible API, called with the of
 - Some free models may log prompts. Fine for made-up demo data; the note will say a real hotel would use a paid, no-logging provider.
 - Key: `OPENROUTER_API_KEY`, only in the server's environment and a git-ignored `.env`.
 Why hosted and not a local model like Ollama: the live link must run on free hosting (no GPU, roughly 512 MB RAM), which can't run even a small local model at a usable speed. Small local models are also less reliable at strict JSON and more likely to add things the guest didn't say. The LLM sits behind one function, `extract_request(text) -> ExtractionResult`, so changing provider (Ollama, Gemini, OpenAI) is a one-file change, and the tests use a fake.
-Abuse guard (the link is public): 500-character limit and a simple per-IP rate limit. The key lives only in a server environment variable.
+Abuse guard (the link is public): 500-character limit and a per-IP rate limit counted in the database (serverless copies don't share memory). The key lives only in a server environment variable.
 
 Guest entry point: a separate `/guest` page (pick a room, type a request). On the board, staff can also "Add guest request" for a room.
 
@@ -167,9 +167,15 @@ Guest entry point: a separate `/guest` page (pick a room, type a request). On th
 
 ## 8. Stack and hosting
 
-- **Back end:** Python 3.12, FastAPI, SQLModel (SQLAlchemy + Pydantic), `uv`, pytest. SQLite locally, Postgres in production (Supabase free tier).
+- **Back end:** Python 3.12, FastAPI, SQLModel (SQLAlchemy + Pydantic), `uv`, pytest. SQLite locally, Postgres in production (Neon free tier).
 - **Front end:** React + Vite + TypeScript + Tailwind (+ shadcn/ui if it fits the chosen theme), TanStack Query.
-- **Hosting:** one service. FastAPI serves the built front end, which gives one URL with no CORS setup. Candidates: Render, Railway, Fly.io, Koyeb. **Watch out:** free tiers that sleep give a 30–60s cold start, which looks like "it's broken" to a reviewer. Pick one that doesn't sleep, or keep it warm. Confirm the current free tiers at deploy time.
+- **Hosting (decided): Vercel + Neon, both free.**
+  - **Vercel** serves the built React app and runs FastAPI as a Python serverless function under `/api`, on the same domain (one URL, no CORS). Free Hobby plan, doesn't sleep, auto-deploys from GitHub.
+  - **Neon** provides Postgres. Use the **pooled** connection string so short serverless calls don't exhaust connections.
+  - Secrets (`OPENROUTER_API_KEY`, `DATABASE_URL`) only in Vercel's environment settings.
+  - Serverless means no lasting disk and no shared memory, so: no SQLite in production, and the guest-request rate limit counts recent requests in the database instead of in memory.
+  - Rejected: Replit (always-on needs a paid plan), Render (free tier sleeps, free Postgres expires), Railway/Fly.io (trial credit only), Supabase (pauses after a week idle; fine as a fallback database with a daily ping).
+  - Confirm current free-tier limits when setting up.
 
 ---
 
@@ -221,11 +227,11 @@ Front end: one Playwright smoke test at phone size (check out → assign → mar
 |---|---|
 | Day 1, 1–2 h | Documents (§10) |
 | Day 1, 3–4 h | Back end: models, seed, lifecycle, API, AI feature, events, tests |
-| Day 1 end | Deploy the back end early to find hosting problems |
+| Day 1 end | Deploy to Vercel + Neon as soon as the first endpoints work, to find hosting problems early |
 | Day 2, 4 h | Front end with your theme: board, sheet, review inbox, guest page, all states |
 | Day 2, 2 h | Playwright smoke test, audit and polish, final deploy, README and note, record the video |
 
 ## 13. Open decisions for you
 1. Theme, fonts and reference site for the front end.
-2. Hosting choice (§8).
+2. ~~Hosting choice~~ — decided: Vercel + Neon (§8).
 3. Guest entry: a separate `/guest` page (planned) or only the staff-side "Add request".

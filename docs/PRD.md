@@ -63,5 +63,5 @@ Logins and roles, scheduling and auto-assigning, inventory, maintenance tickets,
 |---|---|
 | Free LLM model removed or rate-limited | Model set by env var with a fallback; failures go to review, never lost |
 | Public link abused (LLM quota) | 500-char limit, per-IP rate limit |
-| Free host sleeps, reviewer sees a slow first load | Choose a host that doesn't sleep, or keep it warm |
+| Free host sleeps, reviewer sees a slow first load | Vercel + Neon: neither sleeps the way Render/Replit free tiers do; first request after idle is about a second |
 | Strangers change the demo data | *Reset demo* action restores the seed |

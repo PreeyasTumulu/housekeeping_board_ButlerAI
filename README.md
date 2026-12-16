@@ -50,6 +50,7 @@ _Draft — finalised for the submission note._
 - **The database enforces one open cleaning task per room**, not just the code.
 - **AI never decides the room and never writes straight to the board unchecked:** the guest picks the room, the text is saved first, the output is validated, and anything doubtful goes to a person.
 - **Free LLM via OpenRouter,** behind one function, so the provider can change without touching the rest.
+- **Hosted free on Vercel + Neon:** the React app and the FastAPI function share one domain, nothing sleeps, and every push deploys.
 - **Check in** was added (not in the brief) so a room can go round the full cycle in the demo.
 
 ## Trade-offs and what's next

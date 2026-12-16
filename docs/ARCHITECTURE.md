@@ -2,18 +2,18 @@
 
 ## Overview
 
-One deployed service. FastAPI serves the API under `/api` and the built React app for every other path, so the reviewer gets one URL and there is no CORS setup.
+One Vercel project. Vercel serves the built React app and runs FastAPI as a Python serverless function for every `/api/*` path, on the same domain, so the reviewer gets one URL and there is no CORS setup. Data lives in Neon Postgres.
 
 ```mermaid
 flowchart LR
-    Staff["Staff phone<br/>Board  /"] -->|HTTPS, poll every 5s| API
-    Guest["Guest<br/>/guest"] --> API
-    Feed["Booking system<br/>(events.jsonl)"] -->|POST /api/events| API
-    subgraph Service["One web service"]
-        API["FastAPI<br/>routes → services"]
-        Static["Built React app"]
+    Staff["Staff phone<br/>Board  /"] -->|HTTPS, poll every 5s| Vercel
+    Guest["Guest<br/>/guest"] --> Vercel
+    Feed["Booking system<br/>(events.jsonl)"] -->|POST /api/events| Vercel
+    subgraph Vercel["Vercel project (one domain)"]
+        Static["Built React app<br/>(static, CDN)"]
+        API["FastAPI<br/>Python function, /api/*"]
     end
-    API --> DB[("Postgres<br/>SQLite locally")]
+    API -->|pooled connection| DB[("Neon Postgres<br/>SQLite locally")]
     API -->|extract_request| LLM["OpenRouter<br/>free model"]
 ```
 
@@ -21,20 +21,38 @@ flowchart LR
 | Layer | Choice | Why |
 |---|---|---|
 | API | Python 3.12, FastAPI | Brief prefers Python; Pydantic validation and `/docs` for free |
-| Data | SQLModel on Postgres (SQLite locally) | One class is both the table and the schema; small codebase |
+| Data | SQLModel on Neon Postgres (SQLite locally and in tests) | One class is both the table and the schema; small codebase |
 | Front end | React, Vite, TypeScript, Tailwind, TanStack Query | Fast to build; Query handles loading/error/refetch states cleanly |
 | LLM | OpenRouter free model via the `openai` SDK | Free; OpenAI-compatible, so the provider is swappable |
 | Tests | pytest + FastAPI `TestClient`; one Playwright test | |
-| Hosting | One web service + managed Postgres (provider TBD) | Must not sleep; keys in env vars |
+| Hosting | Vercel (front end + FastAPI function) + Neon Postgres, both free | Doesn't sleep, stays up for weeks, deploys on every push, keys in env vars |
 
-Not used, on purpose: WebSockets (polling is enough for 10 rooms), auth (brief says no account), a migrations tool (`create_all` at startup; add Alembic when the schema starts changing), a task queue (the LLM call is a few seconds and runs inside the request).
+Not used, on purpose: WebSockets (polling is enough for 10 rooms, and serverless functions can't hold sockets open), auth (brief says no account), a migrations tool (`create_all` + seed-if-empty on startup, both idempotent; add Alembic when the schema starts changing), a task queue (the LLM call is a few seconds and runs inside the request).
+
+## Deployment
+
+| Piece | Where | Notes |
+|---|---|---|
+| React app | Vercel static output | Built with `npm run build`; unknown paths fall back to `index.html` so `/guest` works on refresh |
+| FastAPI | Vercel Python function | Handles `/api/*`. Exact wiring (entry file, `vercel.json` rewrites) confirmed against Vercel's current FastAPI docs at setup |
+| Database | Neon free Postgres | **Pooled** connection string in `DATABASE_URL`, so many short-lived function calls don't run out of connections |
+| Secrets | Vercel environment variables | `OPENROUTER_API_KEY`, `DATABASE_URL`, `LLM_MODEL`, `LLM_FALLBACK_MODEL`. Never in the repo or the client |
+| Deploys | GitHub → Vercel | Every push to `main` deploys; pull requests get preview URLs |
+
+What serverless changes in the code:
+- No lasting disk, so no SQLite in production.
+- No shared memory between copies, so the rate limit is a database query, not an in-memory counter.
+- Each copy starts fresh, so startup work (`create_all`, seed-if-empty) must be quick and safe to repeat.
+- Slow first request after idle is about a second, not the 30–60s of hosts that sleep.
+
+Deploy as soon as the first endpoints work (day 1), so hosting problems show up early.
 
 ## Code layout
 
 ```
 backend/
   app/
-    main.py            app, error handlers, static files
+    main.py            app, error handlers, startup (create tables, seed if empty)
     db.py              engine, session
     models.py          SQLModel tables
     schemas.py         request/response shapes
@@ -146,7 +164,7 @@ Settings: `temperature = 0`, `response_format` JSON schema when the model suppor
 |---|---|
 | `OPENROUTER_API_KEY` | Secret, server only |
 | `LLM_MODEL`, `LLM_FALLBACK_MODEL` | Free models chosen at build time |
-| `DATABASE_URL` | Postgres in production; defaults to local SQLite |
+| `DATABASE_URL` | Neon pooled connection string in production; defaults to local SQLite |
 
 ## Front end
 
@@ -159,7 +177,7 @@ Settings: `temperature = 0`, `response_format` JSON schema when the model suppor
 
 ## Security and abuse (public demo)
 - No secrets in the client or the repo; `.env` is git-ignored.
-- Guest requests: 500-char limit, rate limit per IP (e.g. 5/min), LLM timeout.
+- Guest requests: 500-char limit, LLM timeout, and a rate limit per IP (e.g. 5/min) checked by counting that IP's recent rows in `guest_requests`. The IP is stored only as a hash.
 - The guest's text is sent to the LLM as data, delimited, with output strictly validated, so prompt injection can at worst produce a request that goes to review.
 - Anyone can change demo data; *Reset demo* restores it.
 

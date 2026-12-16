@@ -1,6 +1,6 @@
 # Data model
 
-Six small tables. SQLModel (SQLAlchemy + Pydantic); SQLite locally, Postgres in production. Times are stored in UTC.
+Six small tables. SQLModel (SQLAlchemy + Pydantic); SQLite locally and in tests, Neon Postgres in production. Times are stored in UTC.
 
 ```mermaid
 erDiagram
@@ -63,6 +63,7 @@ A **task** is something someone does; a **note** is something staff should know.
 | `text` | text, ≤ 500 chars | The guest's original words, saved **before** the AI runs |
 | `status` | enum `pending` \| `processed` \| `needs_review` \| `resolved` \| `dismissed` | |
 | `review_reason` | text, null | Why it needs a person: "AI unavailable", "Request unclear", … |
+| `client_ip_hash` | text | SHA-256 of the sender's IP, for the rate limit. Serverless copies share no memory, so the limit is counted here |
 | `created_at`, `handled_at` | timestamp | |
 
 A request still `pending` after 2 minutes (for example, the server restarted mid-call) is shown in the review inbox too, so nothing gets stuck.
