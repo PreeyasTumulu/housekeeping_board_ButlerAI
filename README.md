@@ -4,7 +4,7 @@ A small housekeeping product for a hotel: a phone-first board of rooms, an API t
 
 Built for the Butler AI engineering internship exercise.
 
-- **Live:** _TBD_
+- **Live:** https://housekeeping-board-beta.vercel.app (guest page: [/guest](https://housekeeping-board-beta.vercel.app/guest))
 - **Demo video:** _TBD_
 
 ## What it does
@@ -62,6 +62,7 @@ npx playwright install chromium   # first time only
 npm run test:e2e
 ```
 It builds the app and starts its own API on port 8001 with a separate `backend/e2e.db`, so it never touches your dev servers or data.
+To run it against a deployed site instead: `BASE_URL=https://housekeeping-board-beta.vercel.app npm run test:e2e` (it resets that site's demo data).
 
 ## Decisions
 _Draft — finalised for the submission note._

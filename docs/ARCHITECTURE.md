@@ -34,10 +34,11 @@ Not used, on purpose: WebSockets (polling is enough for 10 rooms, and serverless
 | Piece | Where | Notes |
 |---|---|---|
 | React app | Vercel static output | Built with `npm run build`; unknown paths fall back to `index.html` so `/guest` works on refresh |
-| FastAPI | Vercel Python function | Handles `/api/*`. Exact wiring (entry file, `vercel.json` rewrites) confirmed against Vercel's current FastAPI docs at setup |
+| FastAPI | Vercel Python function | `api/index.py` imports `backend/app/main.py`; `vercel.json` rewrites `/api/*` to it. Dependencies come from the root `requirements.txt`, exported from `backend/uv.lock` (`uv export --no-dev --no-hashes --no-emit-project -o ../requirements.txt`); re-export after changing back-end dependencies. Vercel's newer multi-service setup (`services` in `vercel.json`) was skipped while it is in beta |
 | Database | Neon free Postgres | **Pooled** connection string in `DATABASE_URL`, so many short-lived function calls don't run out of connections |
 | Secrets | Vercel environment variables | `OPENROUTER_API_KEY`, `DATABASE_URL`, `LLM_MODEL`, `LLM_FALLBACK_MODEL`. Never in the repo or the client |
-| Deploys | GitHub → Vercel | Every push to `main` deploys; pull requests get preview URLs |
+| Deploys | GitHub → Vercel | Every push to `main` deploys; pull requests get preview URLs. Needs the Vercel GitHub App on the repo; until then, `vercel deploy --prod` from the repo root uploads the source and Vercel builds it |
+| Database | Neon via the Vercel Marketplace | Created with `vercel integration add neon` (region `iad1`, next to the functions); it sets `DATABASE_URL` (pooled) and related variables on the project |
 
 What serverless changes in the code:
 - No lasting disk, so no SQLite in production.
