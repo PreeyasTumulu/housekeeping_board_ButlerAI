@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Housekeeping Board — style preview</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --ground:#F3EFEC;--surface:#FBF9F7;--raised:#EAE4DF;--field:#E5CCC1;
+  --border:#E0D9D2;--rule:#EBE6E1;--control:#BFB6AD;
+  --text:#232323;--muted:#5E6359;--primary:#384133;--on-primary:#F3EFEC;
+  --occupied-dot:#384133;--occupied-bg:#E6E4DF;--occupied-ink:#384133;
+  --dirty-dot:#DB9075;--dirty-bg:#F6E3DA;--dirty-ink:#7A3A24;
+  --ready-dot:#8CB985;--ready-bg:#EBF4EA;--ready-ink:#2F5A2A;
+  --review:#A4553A;--ease:cubic-bezier(0.77,0.2,0.05,1);
+}
+*{box-sizing:border-box;margin:0}
+body{background:var(--ground);color:var(--text);font:400 16px/24px Geist,system-ui,sans-serif}
+.mono{font-family:"Geist Mono",ui-monospace,monospace;font-variant-numeric:tabular-nums}
+button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:2px solid var(--primary);outline-offset:2px}
+
+.bar{height:56px;display:flex;align-items:center;justify-content:space-between;padding:0 16px;border-bottom:1px solid var(--border);position:sticky;top:0;background:var(--ground);z-index:5}
+.mark{white-space:nowrap;font-size:14px;letter-spacing:.2em;text-transform:uppercase;font-weight:500;color:var(--primary)}
+.review{white-space:nowrap;display:flex;align-items:center;gap:8px;min-height:44px;background:none;border:1px solid var(--primary);color:var(--primary);padding:0 12px;font-size:14px;font-weight:500;transition:background .2s,color .2s}
+.review:hover{background:var(--primary);color:var(--on-primary)}
+.badge{background:var(--review);color:var(--on-primary);font-size:12px;line-height:20px;min-width:20px;padding:0 6px;border-radius:10px;text-align:center}
+
+main{max-width:1200px;margin:0 auto;padding:16px}
+h1{font-size:22px;line-height:28px;font-weight:600;margin:4px 0 12px}
+.tabs{display:grid;grid-template-columns:repeat(3,1fr);border:1px solid var(--primary);position:sticky;top:56px;background:var(--ground);z-index:4}
+.tabs button{min-height:44px;border:0;background:none;font-size:14px;font-weight:500;display:flex;gap:6px;justify-content:center;align-items:center;transition:background .15s}
+.tabs button+button{border-left:1px solid var(--primary)}
+.tabs button[aria-selected=true]{background:var(--primary);color:var(--on-primary)}
+
+.board{display:block;margin-top:12px}
+.col{display:none}
+.col.on{display:block}
+.col h2{display:none}
+.list{display:grid;gap:8px;list-style:none;padding:0}
+.card{width:100%;text-align:left;background:var(--surface);border:1px solid var(--border);padding:14px 16px;min-height:72px;display:grid;grid-template-columns:1fr auto;gap:2px 12px;align-items:center;transition:background .15s}
+.card:active,.card:hover{background:var(--raised)}
+.num{font-size:28px;line-height:32px}
+.meta span+span:not(.chip)::before{content:"· ";}
+.wide{display:none}
+.meta{grid-column:1/-1;font-size:14px;line-height:20px;color:var(--muted);display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.chip{border:1px solid var(--control);font-size:12px;line-height:18px;padding:0 6px;color:var(--text)}
+.pill{flex:none;white-space:nowrap;display:inline-flex;align-items:center;gap:6px;height:24px;padding:0 10px 0 8px;border-radius:12px;font-size:12px;font-weight:500}
+.pill i{width:8px;height:8px;border-radius:50%}
+.pill svg{width:14px;height:14px}
+.s-occupied{background:var(--occupied-bg);color:var(--occupied-ink)}.s-occupied i{background:var(--occupied-dot)}
+.s-dirty{background:var(--dirty-bg);color:var(--dirty-ink)}.s-dirty i{background:var(--dirty-dot)}
+.s-ready{background:var(--ready-bg);color:var(--ready-ink)}.s-ready i{background:var(--ready-dot)}
+.empty{color:var(--muted);font-size:14px;padding:24px 0;text-align:center}
+
+/* sheet */
+.scrim{position:fixed;inset:0;background:rgb(35 35 35/.35);opacity:0;pointer-events:none;transition:opacity .4s var(--ease);z-index:9}
+.sheet{position:fixed;left:0;right:0;bottom:0;height:85vh;background:var(--surface);box-shadow:0 -8px 24px rgb(35 35 35/.12);transform:translateY(100%);transition:transform .4s var(--ease);z-index:10;display:flex;flex-direction:column}
+.open .scrim{opacity:1;pointer-events:auto}.open .sheet{transform:none}
+.sheet header{display:flex;justify-content:space-between;align-items:center;padding:16px;border-bottom:1px solid var(--rule)}
+.sheet .num{font-size:40px;line-height:44px}
+.close{border:0;background:none;width:44px;height:44px;font-size:24px}
+.body{padding:16px;overflow:auto;flex:1}
+.body h3{font-size:14px;font-weight:500;color:var(--muted);margin:16px 0 4px}
+.rows{list-style:none;padding:0}.rows li{padding:10px 0;border-bottom:1px solid var(--rule)}
+.note{color:var(--muted)}
+.who{display:flex;gap:8px;flex-wrap:wrap}
+.who button{min-height:44px;padding:0 14px;border:1px solid var(--control);background:none;font-size:14px}
+.who button[aria-pressed=true]{background:var(--primary);border-color:var(--primary);color:var(--on-primary)}
+.foot{padding:12px 16px 20px;border-top:1px solid var(--rule)}
+.primary{width:100%;height:52px;border:0;background:var(--primary);color:var(--on-primary);font-weight:500}
+.primary:active{opacity:.9}
+.banner{background:var(--primary);color:var(--on-primary);font-size:14px;display:flex;justify-content:space-between;align-items:center;gap:12px;padding:8px 16px;margin-top:24px}
+.banner button{border:1px solid var(--on-primary);background:none;color:var(--on-primary);min-height:36px;padding:0 12px;font-size:14px}
+
+@media (min-width:900px){
+  .wide{display:inline}
+  .bar{padding:0 24px}main{padding:24px}
+  .tabs{display:none}
+  .board{display:grid;grid-template-columns:repeat(3,1fr);gap:24px}
+  .col{display:block}
+  .col h2{display:flex;gap:8px;align-items:baseline;font-size:16px;font-weight:600;margin-bottom:8px}
+  .col h2 .mono{color:var(--muted);font-size:14px}
+  .sheet{left:auto;top:0;height:auto;width:420px;transform:translateX(100%);box-shadow:-8px 0 24px rgb(35 35 35/.12)}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header class="bar">
+  <span class="mark">Butler<span class="wide"> · Housekeeping</span></span>
+  <button class="review">Review<span class="wide">&nbsp;requests</span> <span class="badge mono">2</span></button>
+</header>
+<main>
+  <h1>Rooms</h1>
+  <div class="tabs" role="tablist" aria-label="Room status"></div>
+  <div class="board"></div>
+  <div class="banner" role="status"><span>Couldn't reach the server. Showing the last saved board.</span><button>Retry</button></div>
+</main>
+<div class="scrim"></div>
+<aside class="sheet" aria-label="Room details" aria-hidden="true">
+  <header><div><div class="num mono" id="s-num"></div><span id="s-pill"></span></div><button class="close" aria-label="Close">×</button></header>
+  <div class="body" id="s-body"></div>
+  <div class="foot"><button class="primary" id="s-act"></button></div>
+</aside>
+<script>
+const ICON={occupied:'<path d="M2 12V5M2 9h12v3M5 9V7h7a2 2 0 0 1 2 2"/>',dirty:'<path d="M4 14l6-6M9 3l4 4M11 1l1 2 2 1-2 1-1 2-1-2-2-1 2-1z"/>',ready:'<path d="M3 8.5l3 3 7-7"/>'};
+const LABEL={occupied:'Occupied',dirty:'Dirty',ready:'Ready'};
+const ACTION={occupied:'Check out',dirty:'Mark cleaned',ready:'Check in'};
+const EMPTY={occupied:'No occupied rooms.',dirty:'No dirty rooms. Nice.',ready:'No rooms ready yet.'};
+const rooms=[
+ {n:101,s:'dirty',who:'Ana',tasks:['Clean room'],notes:[]},
+ {n:102,s:'occupied',tasks:['Bring extra towels'],notes:['Guest asked to skip cleaning today']},
+ {n:103,s:'ready',arr:true,tasks:[],notes:[]},
+ {n:104,s:'occupied',tasks:[],notes:[]},
+ {n:105,s:'dirty',tasks:['Clean room'],notes:[]},
+ {n:106,s:'ready',tasks:[],notes:[]},
+ {n:201,s:'occupied',tasks:['Replace pillow'],notes:[]},
+ {n:202,s:'dirty',who:'Marco',tasks:['Clean room'],notes:[]},
+ {n:203,s:'ready',arr:true,tasks:[],notes:[]},
+ {n:204,s:'occupied',tasks:[],notes:[]}];
+const pill=s=>`<span class="pill s-${s}"><i></i><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">${ICON[s]}</svg>${LABEL[s]}</span>`;
+let tab='dirty';
+function render(){
+  const by=s=>rooms.filter(r=>r.s===s).sort((a,b)=>(b.arr||0)-(a.arr||0));
+  document.querySelector('.tabs').innerHTML=['occupied','dirty','ready'].map(s=>`<button role="tab" aria-selected="${s===tab}" data-t="${s}">${LABEL[s]} <span class="mono">${by(s).length}</span></button>`).join('');
+  document.querySelector('.board').innerHTML=['occupied','dirty','ready'].map(s=>{const rs=by(s);return `<section class="col ${s===tab?'on':''}"><h2>${LABEL[s]} <span class="mono">${rs.length}</span></h2>${rs.length?`<ul class="list">${rs.map(r=>`<li><button class="card" data-n="${r.n}"><span class="num mono">${r.n}</span>${pill(r.s)}<span class="meta">${r.who?`<span>${r.who}</span>`:r.s==='dirty'?'<span>Unassigned</span>':''}${r.tasks.length?`<span>${r.tasks.length} open task${r.tasks.length>1?'s':''}</span>`:''}${r.arr?'<span class="chip">Arriving today</span>':''}</span></button></li>`).join('')}</ul>`:`<p class="empty">${EMPTY[s]}</p>`}</section>`}).join('');
+}
+function open(n){
+  const r=rooms.find(x=>x.n==n);
+  document.getElementById('s-num').textContent=r.n;
+  document.getElementById('s-pill').innerHTML=pill(r.s);
+  document.getElementById('s-body').innerHTML=
+   (r.s==='dirty'?`<h3>Cleaner</h3><div class="who">${['Ana','Marco','Sofia','Lena'].map(w=>`<button aria-pressed="${r.who===w}">${w}</button>`).join('')}</div>`:'')+
+   `<h3>Open tasks</h3>${r.tasks.length?`<ul class="rows">${r.tasks.map(t=>`<li>${t}</li>`).join('')}</ul>`:'<p class="note">None</p>'}`+
+   `<h3>Guest notes</h3>${r.notes.length?`<ul class="rows">${r.notes.map(t=>`<li class="note">“${t}”</li>`).join('')}</ul>`:'<p class="note">None</p>'}`;
+  document.getElementById('s-act').textContent=ACTION[r.s];
+  document.body.classList.add('open');document.querySelector('.sheet').setAttribute('aria-hidden','false');
+}
+function close(){document.body.classList.remove('open');document.querySelector('.sheet').setAttribute('aria-hidden','true')}
+document.addEventListener('click',e=>{
+  const t=e.target.closest('[data-t]');if(t){tab=t.dataset.t;render()}
+  const c=e.target.closest('.card');if(c)open(c.dataset.n);
+  if(e.target.closest('.close,.scrim'))close();
+  const w=e.target.closest('.who button');if(w)w.parentNode.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b===w));
+});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')close()});
+render();
+</script>
+</body>
+</html>

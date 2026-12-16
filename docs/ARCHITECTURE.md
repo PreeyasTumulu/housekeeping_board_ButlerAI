@@ -173,7 +173,7 @@ Settings: `temperature = 0`, `response_format` JSON schema when the model suppor
 - Room sheet: bottom sheet with one primary action for the room's status — *Check out* (occupied), *Assign* + *Mark cleaned* (dirty), *Check in* (ready) — plus tasks and notes.
 - Data: TanStack Query; `GET /api/rooms` refetched every 5s and after each action. Optimistic updates with rollback.
 - States: skeleton cards, empty message per group, error banner with *Retry*, toast for failed actions.
-- Visual theme and fonts: chosen by the user before the front-end build.
+- Visual theme and fonts: Cervo-based (cream, forest green, Geist + Geist Mono); see [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md).
 
 ## Security and abuse (public demo)
 - No secrets in the client or the repo; `.env` is git-ignored.

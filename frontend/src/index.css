@@ -1,0 +1,27 @@
+@import "tailwindcss";
+
+/* Tokens from docs/DESIGN_SYSTEM.md (Cervo-based). */
+@theme {
+  --color-ground: #F3EFEC;   --color-surface: #FBF9F7;  --color-raised: #EAE4DF;
+  --color-field: #E5CCC1;    --color-border: #E0D9D2;   --color-rule: #EBE6E1;
+  --color-control: #BFB6AD;  --color-ink: #232323;      --color-muted: #5E6359;
+  --color-forest: #384133;   --color-cream: #F3EFEC;    --color-review: #A4553A;
+  --color-occupied: #384133; --color-occupied-bg: #E6E4DF; --color-occupied-ink: #384133;
+  --color-dirty: #DB9075;    --color-dirty-bg: #F6E3DA;    --color-dirty-ink: #7A3A24;
+  --color-ready: #8CB985;    --color-ready-bg: #EBF4EA;    --color-ready-ink: #2F5A2A;
+  --font-sans: "Geist", system-ui, sans-serif;
+  --font-mono: "Geist Mono", ui-monospace, monospace;
+  --ease-cervo: cubic-bezier(0.77, 0.2, 0.05, 1);
+  --breakpoint-md: 900px;  /* phone tabs → three columns */
+}
+
+@layer base {
+  body { @apply bg-ground text-ink font-sans antialiased; font-size: 16px; line-height: 24px; }
+  button { cursor: pointer; }
+  :focus-visible { outline: 2px solid var(--color-forest); outline-offset: 2px; }
+  .num { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition-duration: 0s !important; animation-duration: 0s !important; }
+}

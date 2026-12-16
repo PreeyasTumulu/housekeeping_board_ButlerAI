@@ -20,6 +20,7 @@ Built for the Butler AI engineering internship exercise.
 - [API](docs/API.md)
 - [Data model](docs/DATA_MODEL.md)
 - [Plan](docs/PLAN.md)
+- [UI audit of the reference site](docs/UI_AUDIT_CERVO.md) and [design system](docs/DESIGN_SYSTEM.md)
 
 ## Run locally
 Needs Python 3.12+ and [uv](https://docs.astral.sh/uv/).
@@ -38,7 +39,15 @@ curl -X POST http://127.0.0.1:8000/api/events -H "Content-Type: application/x-nd
   --data-binary @tests/fixtures/events.jsonl
 ```
 
-_Front end: to be added._
+Front end (Node 20+), in a second terminal:
+```bash
+cd frontend
+npm install
+npm run dev
+```
+Open http://localhost:5173 for the board and http://localhost:5173/guest for the guest page. Vite forwards `/api` to the back end on port 8000.
+
+Look and feel: based on cervo.swiss, see the [UI audit](docs/UI_AUDIT_CERVO.md) and [design system](docs/DESIGN_SYSTEM.md).
 
 ## Tests
 ```bash

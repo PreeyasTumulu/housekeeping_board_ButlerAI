@@ -161,7 +161,7 @@ Guest entry point: a separate `/guest` page (pick a room, type a request). On th
   So every main action takes one or two taps.
 - **States:** skeleton cards while loading, a friendly empty state per column, an error banner with *Retry*, and optimistic updates that roll back with a toast if the server refuses.
 - Refresh by polling every 5s (TanStack Query) plus refetch after each action.
-- **Theme, fonts and look: chosen by you** before we build the front end.
+- **Theme, fonts and look (decided):** based on cervo.swiss; see [UI_AUDIT_CERVO.md](UI_AUDIT_CERVO.md) and [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md).
 
 ---
 
