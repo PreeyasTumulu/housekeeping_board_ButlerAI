@@ -6,7 +6,7 @@ test.beforeEach(async ({ request }) => {
 
 test('phone: check out → assign cleaner → mark cleaned', async ({ page }) => {
   await page.goto('/')
-  const tab = (name: string) => page.getByRole('tab', { name: new RegExp(`^${name}`) })
+  const tab = (name: string) => page.getByRole('button', { name: new RegExp(`^${name} \\d`) })
   const card = (n: string) => page.getByRole('button', { name: new RegExp(`^${n}\\b`) })
   const sheet = page.getByRole('dialog', { name: 'Room 101' })
 
@@ -36,4 +36,23 @@ test('phone: check out → assign cleaner → mark cleaned', async ({ page }) =>
   const room = await (await page.request.get('/api/rooms/101')).json()
   expect(room.status).toBe('ready')
   expect(room.tasks).toHaveLength(0)
+})
+
+test('phone: a failed action shows its message above the open sheet', async ({ page }) => {
+  await page.route('**/api/tasks/*', (route) =>
+    route.fulfill({ status: 409, json: { error: { code: 'task_not_open', message: 'This task is already done.' } } }))
+  await page.goto('/')
+  await page.getByRole('button', { name: /^202\b/ }).click()
+  const sheet = page.getByRole('dialog', { name: 'Room 202' })
+  await sheet.getByRole('button', { name: 'Ana' }).click()
+
+  const toast = page.getByText('This task is already done.')
+  await expect(toast).toBeVisible()
+  // On top of the sheet, not hidden behind it.
+  expect(await toast.evaluate((el) => {
+    const r = el.getBoundingClientRect()
+    return el.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2))
+  })).toBe(true)
+  // The optimistic assignment was rolled back.
+  await expect(sheet.getByRole('button', { name: 'Ana' })).toHaveAttribute('aria-pressed', 'false')
 })

@@ -2,7 +2,7 @@ import { useState } from 'react'
 import {
   useAssign, useCompleteCleaning, useRoom, useRoomAction, useSendRequest, useStaff, type RoomSummary,
 } from '../api'
-import { btn, Heading, SheetHeader, StatusPill } from './ui'
+import { btn, Heading, Loading, SheetBody, SheetHeader, StatusPill } from './ui'
 
 export function RoomSheet({ room, onClose }: { room: RoomSummary; onClose: () => void }) {
   const detail = useRoom(room.number)
@@ -33,7 +33,7 @@ export function RoomSheet({ room, onClose }: { room: RoomSummary; onClose: () =>
         </div>
       </SheetHeader>
 
-      <div className="flex-1 overflow-y-auto p-4">
+      <SheetBody>
         {room.status === 'dirty' && (
           <section>
             <Heading>Cleaner</Heading>
@@ -60,17 +60,17 @@ export function RoomSheet({ room, onClose }: { room: RoomSummary; onClose: () =>
         )}
 
         <Heading>Guest requests</Heading>
-        {detail.isPending ? <Lines /> : otherTasks.length ? (
-          <ul>{otherTasks.map((t) => <li key={t.id} className="border-b border-rule py-2.5">{t.description}</li>)}</ul>
+        {detail.isPending ? <Loading /> : otherTasks.length ? (
+          <ul>{otherTasks.map((t) => <li key={t.id} className="border-b border-rule py-2.5 break-words">{t.description}</li>)}</ul>
         ) : <p className="text-muted">None</p>}
 
         <Heading>Guest notes</Heading>
-        {detail.isPending ? <Lines /> : detail.data?.notes.length ? (
-          <ul>{detail.data.notes.map((n) => <li key={n.id} className="border-b border-rule py-2.5 text-muted">“{n.text}”</li>)}</ul>
+        {detail.isPending ? <Loading /> : detail.data?.notes.length ? (
+          <ul>{detail.data.notes.map((n) => <li key={n.id} className="border-b border-rule py-2.5 break-words text-muted">“{n.text}”</li>)}</ul>
         ) : <p className="text-muted">None</p>}
 
         {room.status === 'occupied' && <AddRequest number={room.number} />}
-      </div>
+      </SheetBody>
 
       <footer className="border-t border-rule px-4 pt-3 pb-5">
         <button className={btn.primary} onClick={act} disabled={busy || (room.status === 'dirty' && !task)}>
@@ -80,8 +80,6 @@ export function RoomSheet({ room, onClose }: { room: RoomSummary; onClose: () =>
     </>
   )
 }
-
-const Lines = () => <div className="h-10 animate-pulse bg-raised" aria-label="Loading" />
 
 /** Staff can type a request on the guest's behalf (e.g. from a phone call). Same AI path as the guest page. */
 function AddRequest({ number }: { number: string }) {
@@ -95,11 +93,11 @@ function AddRequest({ number }: { number: string }) {
       send.mutate({ room_number: number, text }, { onSuccess: () => { setText(''); setOpen(false) } })
     }}>
       <label htmlFor="req" className="mb-1 block text-sm font-medium text-muted">What did the guest ask for?</label>
-      <textarea id="req" value={text} onChange={(e) => setText(e.target.value)} maxLength={500} rows={3} required
+      <textarea id="req" name="request" autoComplete="off" value={text} onChange={(e) => setText(e.target.value)} maxLength={500} rows={3} required
         className="w-full border border-control bg-ground p-3" />
       <div className="mt-2 flex justify-end gap-2">
         <button type="button" className={btn.text} onClick={() => setOpen(false)}>Cancel</button>
-        <button className={btn.secondary} disabled={send.isPending || !text.trim()}>
+        <button className={btn.secondary} disabled={send.isPending}>
           {send.isPending ? 'Sending…' : 'Add request'}
         </button>
       </div>

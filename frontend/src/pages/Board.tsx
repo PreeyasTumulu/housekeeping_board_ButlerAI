@@ -1,8 +1,9 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { useResetDemo, useReviewInbox, useRooms, type RoomSummary, type Status } from '../api'
 import { RoomSheet } from '../components/RoomSheet'
 import { ReviewSheet } from '../components/ReviewSheet'
-import { Icon, LABEL, Sheet, StatusPill } from '../components/ui'
+import { Icon, LABEL, Loading, Sheet, StatusPill } from '../components/ui'
 
 const STATUSES: Status[] = ['occupied', 'dirty', 'ready']
 const EMPTY: Record<Status, string> = {
@@ -17,7 +18,6 @@ export function Board() {
   const [tab, setTab] = useState<Status>('dirty')
   const [openRoom, setOpenRoom] = useState<string | null>(null)
   const [reviewOpen, setReviewOpen] = useState(false)
-  const toast = useToast()
 
   const byStatus = (s: Status) => rooms.data?.filter((r) => r.status === s) ?? []
   const room = rooms.data?.find((r) => r.number === openRoom)
@@ -32,15 +32,16 @@ export function Board() {
         {rooms.isError && (
           <div role="alert" className="mb-3 flex items-center justify-between gap-3 bg-forest px-4 py-2 text-sm text-cream">
             <span>{rooms.data ? "Couldn't reach the server. Showing the last saved board." : "Couldn't load the rooms."}</span>
-            <button onClick={() => rooms.refetch()} className="min-h-9 border border-cream px-3">Retry</button>
+            <button onClick={() => rooms.refetch()} className="min-h-11 flex-none border border-cream px-4 transition-colors hover:bg-cream hover:text-forest">Retry</button>
           </div>
         )}
 
-        <div role="tablist" aria-label="Room status"
+        {/* A segmented control (pressed buttons), not ARIA tabs: on desktop all three groups show at once. */}
+        <div role="group" aria-label="Show rooms by status"
           className="sticky top-14 z-10 grid grid-cols-3 border border-forest bg-ground md:hidden">
           {STATUSES.map((s) => (
-            <button key={s} role="tab" aria-selected={tab === s} onClick={() => setTab(s)}
-              className="flex min-h-11 items-center justify-center gap-1.5 text-sm font-medium transition-colors not-first:border-l not-first:border-forest aria-selected:bg-forest aria-selected:text-cream">
+            <button key={s} aria-pressed={tab === s} onClick={() => setTab(s)}
+              className="flex min-h-11 items-center justify-center gap-1.5 text-sm font-medium transition-colors not-first:border-l not-first:border-forest hover:bg-raised aria-pressed:bg-forest aria-pressed:text-cream">
               {LABEL[s]} <span className="num">{rooms.data ? byStatus(s).length : '–'}</span>
             </button>
           ))}
@@ -69,11 +70,7 @@ export function Board() {
         <ReviewSheet onClose={() => setReviewOpen(false)} />
       </Sheet>
 
-      {toast && (
-        <div role="status" className="fixed inset-x-4 bottom-4 z-50 mx-auto max-w-md bg-forest px-4 py-3 text-sm text-cream">
-          {toast}
-        </div>
-      )}
+      <Toast />
     </>
   )
 }
@@ -102,13 +99,28 @@ function RoomCard({ room, onOpen }: { room: RoomSummary; onOpen: () => void }) {
 }
 
 const Skeleton = () => (
-  <div className="grid gap-2" aria-label="Loading rooms">
-    {[0, 1, 2].map((i) => <div key={i} className="h-18 animate-pulse border border-border bg-raised" />)}
+  <div className="grid gap-2">
+    {[0, 1, 2].map((i) => <Loading key={i} className="h-18 border border-border" />)}
   </div>
 )
 
 function Header({ reviewCount, onReview }: { reviewCount: number; onReview: () => void }) {
   const reset = useResetDemo()
+  const menu = useRef<HTMLDetailsElement>(null)
+  // <details> doesn't close on an outside tap or Esc by itself.
+  useEffect(() => {
+    const close = (e: Event) => {
+      const d = menu.current
+      if (!d?.open) return
+      if (e instanceof KeyboardEvent ? e.key === 'Escape' : !d.contains(e.target as Node)) {
+        d.open = false
+        if (e instanceof KeyboardEvent) d.querySelector('summary')?.focus()
+      }
+    }
+    document.addEventListener('pointerdown', close)
+    document.addEventListener('keydown', close)
+    return () => { document.removeEventListener('pointerdown', close); document.removeEventListener('keydown', close) }
+  }, [])
   return (
     <header className="sticky top-0 z-20 flex h-14 items-center justify-between gap-3 border-b border-border bg-ground px-4 md:px-6">
       <span className="text-sm font-medium tracking-[0.2em] whitespace-nowrap text-forest uppercase">
@@ -122,14 +134,17 @@ function Header({ reviewCount, onReview }: { reviewCount: number; onReview: () =
             <span className="num min-w-5 rounded-full bg-review px-1.5 text-center text-xs leading-5 text-cream">{reviewCount}</span>
           </button>
         )}
-        <details className="relative">
-          <summary aria-label="More" className="grid size-11 cursor-pointer list-none place-items-center [&::-webkit-details-marker]:hidden">
+        <details ref={menu} className="relative">
+          <summary aria-label="More actions" className="grid size-11 cursor-pointer list-none place-items-center transition-colors hover:bg-raised [&::-webkit-details-marker]:hidden">
             <Icon name="more" className="size-5" />
           </summary>
           <div className="absolute right-0 z-30 mt-1 grid w-48 border border-border bg-surface py-1 text-sm shadow-[0_8px_24px_rgb(35_35_35/.12)]">
             <a href="/guest" className="px-4 py-3 hover:bg-raised">Guest request page</a>
             <button className="px-4 py-3 text-left hover:bg-raised" disabled={reset.isPending}
-              onClick={(e) => { reset.mutate(); (e.currentTarget.closest('details') as HTMLDetailsElement).open = false }}>
+              onClick={() => {
+                menu.current!.open = false
+                if (confirm('Reset the demo? This restores the sample rooms and clears all guest requests.')) reset.mutate()
+              }}>
               {reset.isPending ? 'Resetting…' : 'Reset demo'}
             </button>
           </div>
@@ -139,18 +154,26 @@ function Header({ reviewCount, onReview }: { reviewCount: number; onReview: () =
   )
 }
 
-/** Shows the latest failed-action message for 4s (fired by the mutation cache in api.ts). */
-function useToast() {
-  const [msg, setMsg] = useState<string | null>(null)
+/**
+ * Shows the latest failed-action message for 4s (fired by the mutation cache in api.ts).
+ * While a sheet is open the rest of the page is inert (modal <dialog>), so the toast goes inside the sheet.
+ */
+function Toast() {
+  const [toast, setToast] = useState<{ msg: string; host: Element } | null>(null)
   useEffect(() => {
     let timer: number
     const show = (e: Event) => {
-      setMsg((e as CustomEvent<string>).detail)
+      setToast({ msg: (e as CustomEvent<string>).detail, host: document.querySelector('dialog[open]') ?? document.body })
       clearTimeout(timer)
-      timer = window.setTimeout(() => setMsg(null), 4000)
+      timer = window.setTimeout(() => setToast(null), 4000)
     }
     window.addEventListener('toast', show)
     return () => { window.removeEventListener('toast', show); clearTimeout(timer) }
   }, [])
-  return msg
+  return toast && createPortal(
+    <div role="alert" className="fixed inset-x-4 bottom-4 z-50 mx-auto max-w-md bg-forest px-4 py-3 text-sm text-cream">
+      {toast.msg}
+    </div>,
+    toast.host,
+  )
 }

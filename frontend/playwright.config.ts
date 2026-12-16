@@ -8,6 +8,7 @@ const BASE_URL = process.env.BASE_URL
 
 export default defineConfig({
   testDir: 'e2e',
+  workers: 1, // all tests share one database and reset it
   retries: process.env.CI ? 1 : 0,
   use: { baseURL: BASE_URL ?? WEB, ...devices['iPhone 13'], browserName: 'chromium', trace: 'retain-on-failure' },
   webServer: BASE_URL ? undefined : [

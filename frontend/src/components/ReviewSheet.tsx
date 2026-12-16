@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useDismiss, useResolve, useReviewInbox, type GuestRequest, type Item } from '../api'
-import { btn, SheetHeader } from './ui'
+import { btn, Loading, SheetBody, SheetHeader } from './ui'
 
 const time = (iso: string) => new Date(iso).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
 
@@ -12,12 +12,16 @@ export function ReviewSheet({ onClose }: { onClose: () => void }) {
         <h2 className="text-[22px] leading-7 font-semibold">Needs review</h2>
         <p className="text-sm text-muted">Guest requests the AI couldn't turn into tasks safely.</p>
       </SheetHeader>
-      <div className="flex-1 overflow-y-auto p-4">
+      <SheetBody>
+        {inbox.isPending && <Loading className="h-32" />}
+        {inbox.isError && !inbox.data && (
+          <p role="alert" className="text-sm text-dirty-ink">{inbox.error.message}</p>
+        )}
         {inbox.data?.length === 0 && <p className="py-6 text-center text-sm text-muted">Nothing to review. All caught up.</p>}
         <ul className="grid gap-3">
           {inbox.data?.map((r) => <Request key={r.id} request={r} />)}
         </ul>
-      </div>
+      </SheetBody>
     </>
   )
 }
@@ -36,20 +40,25 @@ function Request({ request }: { request: GuestRequest }) {
         <span>Room <span className="num text-base text-ink">{request.room_number}</span></span>
         <span>{time(request.created_at)}</span>
       </div>
-      <p className="mt-2">“{request.text}”</p>
+      <p className="mt-2 break-words">“{request.text}”</p>
       {request.review_reason && <p className="mt-1 text-sm text-dirty-ink">{request.review_reason}</p>}
 
       {items ? (
-        <form className="mt-4 grid gap-2" onSubmit={(e) => { e.preventDefault(); resolve.mutate({ id: request.id, items: filled }) }}>
+        <form className="mt-4 grid gap-2" onSubmit={(e) => {
+          e.preventDefault()
+          if (filled.length) resolve.mutate({ id: request.id, items: filled })
+          else (e.currentTarget.querySelector('input') as HTMLInputElement).focus()
+        }}>
           {items.map((item, i) => (
             <div key={i} className="flex gap-2">
-              <select aria-label="Type" value={item.kind} onChange={(e) => set(i, { kind: e.target.value as Item['kind'] })}
+              <select aria-label="Task or note" value={item.kind} onChange={(e) => set(i, { kind: e.target.value as Item['kind'] })}
                 className="min-h-11 border border-control bg-surface px-2 text-sm">
                 <option value="task">Task</option>
                 <option value="note">Note</option>
               </select>
               <input aria-label={item.kind === 'task' ? 'Task to do' : 'Note'} value={item.text} maxLength={120}
-                placeholder={item.kind === 'task' ? 'e.g. Bring extra towels' : 'e.g. Guest is allergic to feathers'}
+                name={`item-${i}`} autoComplete="off"
+                placeholder={item.kind === 'task' ? 'e.g. Bring extra towels…' : 'e.g. Guest is allergic to feathers…'}
                 onChange={(e) => set(i, { text: e.target.value })}
                 className="min-h-11 min-w-0 flex-1 border border-control bg-surface px-3 placeholder:text-muted" />
             </div>
@@ -60,14 +69,14 @@ function Request({ request }: { request: GuestRequest }) {
               : <span />}
             <div className="flex gap-2">
               <button type="button" className={btn.text} onClick={() => setItems(null)}>Cancel</button>
-              <button className={btn.secondary} disabled={!filled.length || resolve.isPending}>Save to room</button>
+              <button className={btn.secondary} disabled={resolve.isPending}>{resolve.isPending ? 'Saving…' : 'Save to room'}</button>
             </div>
           </div>
         </form>
       ) : (
         <div className="mt-4 flex gap-2">
           <button className={btn.secondary} onClick={() => setItems([{ kind: 'task', text: '' }])}>Add tasks or notes</button>
-          <button className={btn.text} onClick={() => dismiss.mutate(request.id)} disabled={dismiss.isPending}>Dismiss</button>
+          <button className={btn.text} onClick={() => confirm("Dismiss this request? Nothing will be added to the room, and it can't be undone.") && dismiss.mutate(request.id)} disabled={dismiss.isPending}>Dismiss</button>
         </div>
       )}
     </li>

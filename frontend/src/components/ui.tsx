@@ -38,10 +38,10 @@ export function StatusPill({ status }: { status: Status }) {
 }
 
 export const btn = {
-  primary: 'h-13 w-full bg-forest text-cream font-medium transition-opacity active:opacity-90 disabled:opacity-50',
+  primary: 'h-13 w-full bg-forest text-cream font-medium transition-opacity hover:opacity-90 active:opacity-80 disabled:opacity-50',
   secondary:
     'min-h-11 border border-forest px-4 text-sm font-medium text-forest transition-colors hover:bg-forest hover:text-cream disabled:opacity-50',
-  chip: 'min-h-11 border border-control px-3.5 text-sm transition-colors aria-pressed:border-forest aria-pressed:bg-forest aria-pressed:text-cream',
+  chip: 'min-h-11 border border-control px-3.5 text-sm transition-colors hover:border-forest aria-pressed:border-forest aria-pressed:bg-forest aria-pressed:text-cream',
   text: 'min-h-11 px-2 text-sm font-medium text-forest underline-offset-4 hover:underline',
 }
 
@@ -71,12 +71,22 @@ export function SheetHeader({ children, onClose }: { children: ReactNode; onClos
   return (
     <header className="flex items-start justify-between gap-4 border-b border-rule p-4">
       <div>{children}</div>
-      <button onClick={onClose} aria-label="Close" className="-m-2 grid size-11 place-items-center">
+      <button onClick={onClose} aria-label="Close" className="-m-2 grid size-11 flex-none place-items-center transition-colors hover:bg-raised">
         <Icon name="close" className="size-5" />
       </button>
     </header>
   )
 }
+
+/** Scrolling body of a sheet; contain stops the page behind it from scrolling. */
+export const SheetBody = ({ children }: { children: ReactNode }) => (
+  <div className="flex-1 overflow-y-auto overscroll-contain p-4">{children}</div>
+)
+
+/** Placeholder block while data loads; announced once as "Loading…". */
+export const Loading = ({ className = 'h-10' }: { className?: string }) => (
+  <div role="status" className={`animate-pulse bg-raised ${className}`}><span className="sr-only">Loading…</span></div>
+)
 
 export const Heading = ({ children }: { children: ReactNode }) => (
   <h3 className="mt-5 mb-1 text-sm font-medium text-muted first:mt-0">{children}</h3>
