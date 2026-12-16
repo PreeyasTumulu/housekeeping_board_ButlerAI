@@ -1,6 +1,7 @@
 import json
+from typing import Annotated
 
-from fastapi import APIRouter, Depends, Request
+from fastapi import APIRouter, Depends, Header, Request
 from pydantic import ValidationError
 from sqlmodel import Session
 
@@ -14,12 +15,30 @@ router = APIRouter(prefix="/events", tags=["booking events"])
 BAD_BODY = "Send a JSON array of events, or JSON Lines with Content-Type: application/x-ndjson."
 
 
+class BadLine:
+    """A JSON Lines line that isn't valid JSON; rejected on its own, like any bad event."""
+
+    def __init__(self, number: int, error: ValueError):
+        self.message = f"Line {number} is not valid JSON: {error}"
+
+
 def _parse(raw: bytes, content_type: str) -> list:
     text = raw.decode("utf-8")
     if "ndjson" in content_type or "jsonl" in content_type:
-        return [json.loads(line) for line in text.splitlines() if line.strip()]
+        items = []
+        for number, line in enumerate(text.splitlines(), start=1):
+            if line.strip():
+                try:
+                    items.append(json.loads(line))
+                except ValueError as exc:
+                    items.append(BadLine(number, exc))
+        return items
     data = json.loads(text)
     return data if isinstance(data, list) else [data]
+
+
+async def _raw_body(request: Request) -> bytes:
+    return await request.body()
 
 
 def _event_id(item: object) -> str | None:
@@ -27,15 +46,25 @@ def _event_id(item: object) -> str | None:
 
 
 @router.post("", response_model=list[EventResultOut])
-async def receive_events(request: Request, session: Session = Depends(get_session)):
-    """Booking updates that may repeat or arrive late. One bad event doesn't fail the batch."""
+def receive_events(
+    body: Annotated[bytes, Depends(_raw_body)],
+    content_type: Annotated[str, Header()] = "",
+    session: Session = Depends(get_session),
+):
+    """Booking updates that may repeat or arrive late. One bad event doesn't fail the batch.
+
+    A plain def, so the database work runs in a worker thread, not on the event loop.
+    """
     try:
-        items = _parse(await request.body(), request.headers.get("content-type", ""))
+        items = _parse(body, content_type)
     except (ValueError, UnicodeDecodeError):
         raise AppError(422, "validation_error", BAD_BODY)
 
     results = []
     for item in items:
+        if isinstance(item, BadLine):
+            results.append(EventResultOut(event_id=None, result="rejected", message=item.message))
+            continue
         try:
             event = BookingEventIn.model_validate(item)
             outcome = apply_booking_event(

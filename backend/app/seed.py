@@ -2,7 +2,7 @@
 
 import hashlib
 
-from sqlalchemy import delete
+from sqlalchemy import delete, text
 from sqlalchemy.exc import IntegrityError
 from sqlmodel import Session, select
 
@@ -79,7 +79,11 @@ def seed_if_empty(session: Session) -> None:
 
 
 def reset(session: Session) -> None:
+    """Delete and re-seed in one transaction, so nobody sees an empty board."""
+    if session.get_bind().dialect.name == "postgresql":
+        # Two resets at once would both insert the seed rows; the second waits here instead.
+        # (SQLite already lets only one writer in at a time.)
+        session.execute(text("SELECT pg_advisory_xact_lock(4242)"))
     for table in (Task, Note, BookingEvent, GuestRequest, Room, Staff):
         session.exec(delete(table))
-    session.commit()
-    seed(session)
+    seed(session)  # commits

@@ -52,8 +52,14 @@ export const queryClient = new QueryClient({
 
 // ---------- queries ----------
 
+// The poll pauses while an action is saving, so it can't overwrite the optimistic board with
+// the server's not-yet-updated one. The refresh after the action restarts it.
 export const useRooms = () =>
-  useQuery({ queryKey: ['rooms'], queryFn: () => api<RoomSummary[]>('/rooms'), refetchInterval: 5000 })
+  useQuery({
+    queryKey: ['rooms'],
+    queryFn: () => api<RoomSummary[]>('/rooms'),
+    refetchInterval: () => (queryClient.isMutating() ? false : 5000),
+  })
 
 export const useRoom = (number: string | null) =>
   useQuery({ queryKey: ['room', number], queryFn: () => api<RoomDetail>(`/rooms/${number}`), enabled: !!number })

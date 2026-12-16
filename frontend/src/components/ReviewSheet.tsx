@@ -2,7 +2,13 @@ import { useState } from 'react'
 import { useDismiss, useResolve, useReviewInbox, type GuestRequest, type Item } from '../api'
 import { btn, Loading, SheetBody, SheetHeader } from './ui'
 
-const time = (iso: string) => new Date(iso).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+const timeOnly = new Intl.DateTimeFormat(undefined, { timeStyle: 'short' })
+const dateAndTime = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' })
+/** "09:15" for today, "15 Dec 2026, 09:15" for older requests still waiting. */
+const time = (iso: string) => {
+  const d = new Date(iso)
+  return (d.toDateString() === new Date().toDateString() ? timeOnly : dateAndTime).format(d)
+}
 
 export function ReviewSheet({ onClose }: { onClose: () => void }) {
   const inbox = useReviewInbox()

@@ -48,27 +48,35 @@ def apply_booking_event(
     Repeats are ignored, and an event older than the newest one already
     applied to the room is recorded but changes nothing.
     """
+    kwargs = dict(event_id=event_id, type=type, room_number=room_number, occurred_at=occurred_at)
+    try:
+        return _apply(session, **kwargs)
+    except IntegrityError:
+        # Another request changed this room at the same moment: either the same event
+        # arriving twice, or a different checkout creating the cleaning task. Look again.
+        session.rollback()
+        return _apply(session, **kwargs)
+
+
+def _apply(
+    session: Session, *, event_id: str, type: EventType, room_number: str, occurred_at: datetime
+) -> EventResult:
     if session.get(BookingEvent, event_id):
         return "duplicate"
     room = get_room(session, room_number)
 
     stale = room.last_booking_event_at is not None and occurred_at < room.last_booking_event_at
-    try:
-        session.add(BookingEvent(
-            event_id=event_id, type=type, room_number=room.number, occurred_at=occurred_at,
-            outcome=EventOutcome.stale if stale else EventOutcome.applied,
-        ))
-        if not stale:
-            room.last_booking_event_at = occurred_at
-            if type == EventType.checkout:
-                _check_out(session, room)
-            else:
-                _check_in(room)
-        session.commit()
-    except IntegrityError:
-        # The same event arrived twice at the same moment; the other one won.
-        session.rollback()
-        return "duplicate"
+    session.add(BookingEvent(
+        event_id=event_id, type=type, room_number=room.number, occurred_at=occurred_at,
+        outcome=EventOutcome.stale if stale else EventOutcome.applied,
+    ))
+    if not stale:
+        room.last_booking_event_at = occurred_at
+        if type == EventType.checkout:
+            _check_out(session, room)
+        else:
+            _check_in(room)
+    session.commit()
     return "stale" if stale else "applied"
 
 

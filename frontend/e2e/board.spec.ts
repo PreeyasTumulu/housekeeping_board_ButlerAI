@@ -56,3 +56,34 @@ test('phone: a failed action shows its message above the open sheet', async ({ p
   // The optimistic assignment was rolled back.
   await expect(sheet.getByRole('button', { name: 'Ana' })).toHaveAttribute('aria-pressed', 'false')
 })
+
+test('phone: the error stays on screen after its sheet is closed', async ({ page }) => {
+  await page.route('**/api/tasks/*', (route) =>
+    route.fulfill({ status: 409, json: { error: { code: 'task_not_open', message: 'This task is already done.' } } }))
+  await page.goto('/')
+  await page.getByRole('button', { name: /^202\b/ }).click()
+  await page.getByRole('dialog', { name: 'Room 202' }).getByRole('button', { name: 'Ana' }).click()
+  await expect(page.getByText('This task is already done.')).toBeVisible()
+
+  await page.keyboard.press('Escape')
+  await expect(page.getByRole('dialog')).toBeHidden()
+  await expect(page.getByText('This task is already done.')).toBeVisible()
+})
+
+test('phone: a room reopened while its checkout is saving shows the cleaners', async ({ page }) => {
+  // A slow server (e.g. a cold start): the checkout takes 1.5s.
+  await page.route('**/api/rooms/101/checkout', async (route) => {
+    await new Promise((r) => setTimeout(r, 1500))
+    await route.continue()
+  })
+  await page.goto('/')
+  await page.getByRole('button', { name: /^Occupied \d/ }).click()
+  await page.getByRole('button', { name: /^101\b/ }).click()
+  await page.getByRole('dialog', { name: 'Room 101' }).getByRole('button', { name: 'Check out' }).click()
+
+  await page.getByRole('button', { name: /^Dirty \d/ }).click()
+  await page.getByRole('button', { name: /^101\b/ }).click()
+  const sheet = page.getByRole('dialog', { name: 'Room 101' })
+  await expect(sheet.getByRole('button', { name: 'Ravi' })).toBeVisible()
+  await expect(sheet.getByText('No cleaning task on this room.')).toBeHidden()
+})

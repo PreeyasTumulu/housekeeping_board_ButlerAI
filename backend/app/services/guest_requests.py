@@ -5,6 +5,7 @@ can't handle cleanly goes to review, so a request is never lost or invented.
 """
 
 import hashlib
+import hmac
 import logging
 from collections.abc import Callable
 from datetime import timedelta
@@ -46,6 +47,13 @@ def get_request(session: Session, request_id: int) -> GuestRequest:
     return request
 
 
+def hash_ip(client_ip: str) -> str:
+    """A keyed hash that changes daily: enough for a one-minute rate limit, and a
+    database copy alone can't be turned back into IP addresses."""
+    key = f"{config.IP_HASH_SECRET}:{utcnow().date()}".encode()
+    return hmac.new(key, client_ip.encode(), hashlib.sha256).hexdigest()
+
+
 def _check_rate_limit(session: Session, ip_hash: str) -> None:
     since = utcnow() - timedelta(minutes=1)
     recent = session.exec(
@@ -73,7 +81,7 @@ def create_request(
     room = get_room(session, room_number)
     if room.status != RoomStatus.occupied:
         raise AppError(409, "room_not_occupied", f"Room {room_number} has no guest right now.")
-    ip_hash = hashlib.sha256(client_ip.encode()).hexdigest()
+    ip_hash = hash_ip(client_ip)
     _check_rate_limit(session, ip_hash)
 
     # Saved first: from here on the guest's words can't be lost.

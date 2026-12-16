@@ -10,7 +10,8 @@ export function RoomSheet({ room, onClose }: { room: RoomSummary; onClose: () =>
   const roomAction = useRoomAction()
   const complete = useCompleteCleaning()
   const assign = useAssign()
-  const task = room.cleaning_task
+  // Right after a checkout the board (optimistic) doesn't know the new task yet; the detail does.
+  const task = room.cleaning_task ?? detail.data?.tasks.find((t) => t.kind === 'cleaning') ?? null
   const busy = roomAction.isPending || complete.isPending
 
   // Close straight away: the board already shows the new status (optimistic), and rolls back on error.
@@ -53,7 +54,7 @@ export function RoomSheet({ room, onClose }: { room: RoomSummary; onClose: () =>
                   </button>
                 )}
               </div>
-            ) : (
+            ) : detail.isFetching ? <Loading /> : (
               <p className="text-sm text-muted">No cleaning task on this room.</p>
             )}
           </section>

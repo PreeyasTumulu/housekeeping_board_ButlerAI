@@ -170,6 +170,14 @@ function Toast() {
     window.addEventListener('toast', show)
     return () => { window.removeEventListener('toast', show); clearTimeout(timer) }
   }, [])
+  // If its sheet closes first, keep the message on screen: move it back to the page.
+  const host = toast?.host
+  useEffect(() => {
+    if (!(host instanceof HTMLDialogElement)) return
+    const back = () => setToast((t) => t && { ...t, host: document.body })
+    host.addEventListener('close', back)
+    return () => host.removeEventListener('close', back)
+  }, [host])
   return toast && createPortal(
     <div role="alert" className="fixed inset-x-4 bottom-4 z-50 mx-auto max-w-md bg-forest px-4 py-3 text-sm text-cream">
       {toast.msg}
