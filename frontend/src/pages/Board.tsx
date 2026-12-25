@@ -139,6 +139,7 @@ function Header({ reviewCount, onReview }: { reviewCount: number; onReview: () =
             <Icon name="more" className="size-5" />
           </summary>
           <div className="absolute right-0 z-30 mt-1 grid w-48 border border-border bg-surface py-1 text-sm shadow-[0_8px_24px_rgb(35_35_35/.12)]">
+            <a href="/manager" className="px-4 py-3 hover:bg-raised">Manager view, 500 rooms</a>
             <a href="/guest" className="px-4 py-3 hover:bg-raised">Guest request page</a>
             <button className="px-4 py-3 text-left hover:bg-raised" disabled={reset.isPending}
               onClick={() => {

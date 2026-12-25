@@ -9,6 +9,10 @@
   --color-occupied: #384133; --color-occupied-bg: #E6E4DF; --color-occupied-ink: #384133;
   --color-dirty: #DB9075;    --color-dirty-bg: #F6E3DA;    --color-dirty-ink: #7A3A24;
   --color-ready: #8CB985;    --color-ready-bg: #EBF4EA;    --color-ready-ink: #2F5A2A;
+  /* Manager view: a dark building. Clay and jade stay apart for colour-blind viewers (checked, see docs). */
+  --color-night: #1F261C;    --color-slab: #2D3628;        --color-guest: #4A5542;
+  --color-clay: #C9623F;     --color-jade: #5FAE9B;        --color-lit: #FFD45C;
+  --color-fog: #B4BCAB;
   --font-sans: "Geist", system-ui, sans-serif;
   --font-mono: "Geist Mono", ui-monospace, monospace;
   --ease-cervo: cubic-bezier(0.77, 0.2, 0.05, 1);

@@ -1,0 +1,138 @@
+/* Manager view. A dark building on the cream page: rooms that are fine stay dim, rooms that need you are lit. */
+@reference "../index.css";
+
+.house { @apply flex min-h-dvh flex-col bg-ground; }
+
+/* ---------- top bar ---------- */
+.top { @apply sticky top-0 z-20 flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-border bg-ground px-4 py-2 md:h-14 md:flex-nowrap md:py-0 md:px-6; }
+.moments { @apply flex border border-forest; }
+.moments button { @apply min-h-11 px-3 text-sm font-medium whitespace-nowrap transition-colors not-first:border-l not-first:border-forest hover:bg-raised aria-pressed:bg-forest aria-pressed:text-cream md:min-h-9; }
+.top .job { @apply hidden font-normal xl:inline; }
+.clock { @apply text-lg whitespace-nowrap; min-width: 5.4rem; }
+.play { @apply flex min-h-11 items-center gap-2 px-2 text-sm font-medium text-forest hover:bg-raised md:min-h-9; }
+.sample { @apply ml-auto hidden text-sm whitespace-nowrap text-muted lg:inline; }
+.find { @apply relative w-full md:ml-auto md:w-72 lg:ml-0; }
+.find input { @apply h-11 w-full border border-control bg-surface pr-9 pl-3 text-base md:h-9 md:text-sm; }
+.find input::placeholder { color: var(--color-muted); }
+.find kbd { @apply pointer-events-none absolute top-1/2 right-2 hidden size-5 -translate-y-1/2 place-items-center border border-control font-sans text-xs text-muted md:grid; }
+.find input:focus + kbd, .find input:not(:placeholder-shown) + kbd { display: none; }
+
+/* ---------- three columns on a desk screen, one on a phone ---------- */
+.layout { @apply flex flex-1 flex-col; }
+.todo-pane { @apply px-4 pt-5 pb-2; }
+.todo-pane h1 { @apply text-[26px] leading-[30px] font-semibold; letter-spacing: -0.015em; }
+.building { @apply bg-night px-3 py-4 text-cream; }
+.team { @apply px-4 py-5; }
+@media (min-width: 900px) {
+  .layout { display: grid; grid-template-columns: 340px minmax(0, 1fr); }
+  .todo-pane { padding: 20px 20px 20px 24px; }
+  .building { padding: 14px 24px 12px; }
+  .team { grid-column: 1 / -1; }
+  .team ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 0 24px; }
+}
+@media (min-width: 1240px) {
+  .house { height: 100dvh; min-height: 760px; }
+  .layout { grid-template-columns: 380px minmax(0, 1fr) 240px; grid-template-rows: minmax(0, 1fr); min-height: 0; }
+  .todo-pane, .team { overflow-y: auto; scrollbar-width: thin; }
+  .building { display: flex; flex-direction: column; min-height: 0; }
+  .team { grid-column: auto; padding: 20px 16px; }
+  .team ul { display: block; }
+}
+
+/* ---------- to-do list ---------- */
+.next { @apply grid items-start gap-x-3 gap-y-1.5 border-b border-border py-2.5; grid-template-columns: 58px minmax(0, 1fr); }
+.next:hover { background: linear-gradient(90deg, transparent, var(--color-surface) 12px); }
+.next .where { @apply relative block text-left underline-offset-4 hover:underline; }
+.next .fix { @apply col-start-2 flex items-center gap-3; }
+.next .fix button { @apply min-h-9 flex-none px-3 max-md:min-h-11; }
+.vip { @apply inline-block border border-ink px-1 text-xs leading-4 font-medium; }
+
+/* ---------- building ---------- */
+.legend { @apply flex flex-wrap items-center gap-x-1 gap-y-1; width: 100%; max-width: 1120px; margin-inline: auto; }
+.legend button { @apply flex min-h-11 items-center gap-1.5 px-2 text-sm transition-colors hover:bg-white/10 aria-pressed:bg-cream aria-pressed:text-ink md:min-h-8; }
+.legend b { @apply text-base font-medium; }
+.marks { @apply flex gap-3; }
+.marks span { @apply flex items-center gap-1.5 whitespace-nowrap; }
+.swatch { @apply relative inline-block h-3 w-4 flex-none; }
+.shown { @apply mt-1 mb-2 flex flex-wrap justify-between gap-x-4 px-2 text-xs leading-5 text-fog; width: 100%; max-width: 1120px; margin-inline: auto; }
+.shown button { @apply ml-1.5 font-medium text-cream underline underline-offset-2; }
+
+.tower { display: grid; gap: 3px; touch-action: manipulation; user-select: none; }
+.floor { display: grid; gap: 2px; grid-template-columns: 22px repeat(10, minmax(0, 1fr)) 6px repeat(10, minmax(0, 1fr)) 20px; height: 17px; }
+.floor > :nth-child(n + 12) { grid-column: auto; }
+.floor > :nth-child(12) { grid-column: 13; } /* the gap between the wings is the lift */
+.floor.head { @apply text-xs leading-4 text-fog; text-align: center; }
+.floor .name { @apply text-right text-xs leading-none text-fog hover:text-cream aria-pressed:bg-cream aria-pressed:text-ink; padding-right: 4px; }
+.floor .todo { @apply text-right text-xs leading-none text-fog; align-self: center; }
+@media (max-width: 899px) { .floor.head span:not(:nth-child(5n + 1)) { visibility: hidden; } .floor .todo { font-size: 11px; } }
+@media (min-width: 900px) {
+  .tower { flex: 1; min-height: 0; grid-auto-rows: minmax(0, 1fr); grid-template-rows: 16px; width: 100%; max-width: 1120px; margin-inline: auto; }
+  .floor { height: auto; min-height: 17px; gap: 3px; grid-template-columns: 28px repeat(10, minmax(0, 1fr)) 16px repeat(10, minmax(0, 1fr)) 34px; }
+}
+
+.cell, .swatch { background: var(--color-guest); }
+.cell { @apply relative block min-w-0 text-ink; transition: background-color 250ms, opacity 150ms; }
+.cell > span { @apply absolute inset-0 grid place-items-center text-xs leading-none; letter-spacing: -0.05em; }
+[data-look='dirty'].cell, [data-look='dirty'].swatch { background: var(--color-clay); }
+[data-look='ready'].cell, [data-look='ready'].swatch { background: var(--color-jade); }
+[data-look='cleaning'].cell, [data-look='cleaning'].swatch { background: linear-gradient(to top, var(--color-jade) var(--done, 50%), var(--color-clay) var(--done, 50%)); }
+[data-look='closed'].cell, [data-look='closed'].swatch { background: repeating-linear-gradient(135deg, var(--color-guest) 0 2px, transparent 2px 5px); }
+.cell.service, .swatch[data-service] { box-shadow: inset 0 -3px var(--color-clay); }
+.cell.loose, .swatch.loose { outline: 1px dashed var(--color-lit); outline-offset: -1px; }
+.cell.lit, [data-look='act'].swatch { background: var(--color-lit); }
+.cell.lit { z-index: 1; box-shadow: 0 0 12px rgb(255 212 92 / 0.45); }
+.cell.wait { animation: wait 1.6s ease-in-out infinite alternate; }
+@keyframes wait { to { box-shadow: 0 0 0 2px var(--color-lit), 0 0 18px rgb(255 212 92 / 0.8); } }
+.cell.dim { opacity: 0.16; }
+@media (hover: hover) { .cell:not(.lit):hover { filter: brightness(1.18); } }
+.cell.point, .cell.picked, .cell:focus-visible { z-index: 2; outline: 2px solid var(--color-cream); outline-offset: 1px; opacity: 1; }
+@media (max-width: 899px) { .tower .cell > span { display: none; } }
+
+.tip { @apply pointer-events-none fixed z-30 w-max max-w-64 bg-cream px-3 py-2 text-sm leading-5 text-ink; }
+.tip b { @apply font-medium; }
+.tip span { @apply block text-muted; }
+.card { @apply fixed z-30 w-70 overflow-y-auto bg-surface p-4 text-ink shadow-[0_8px_32px_rgb(0_0_0/.35)]; max-height: calc(100dvh - 24px); }
+
+.lobby { @apply mt-1.5 flex min-h-9 flex-wrap items-center gap-x-2 gap-y-1 bg-slab px-3 py-1 text-sm; width: 100%; max-width: 1120px; margin-inline: auto; }
+.lobby button { @apply min-h-7 px-2 font-medium underline-offset-4 hover:underline max-md:min-h-11; }
+.lobby .guest { @apply bg-lit text-ink; }
+.lobby .act { @apply bg-cream text-ink; }
+
+/* ---------- arrivals ---------- */
+.day { @apply mt-3; width: 100%; max-width: 1120px; margin-inline: auto; }
+.unit { @apply block bg-guest; width: 10px; height: 4px; }
+.unit[data-f='late'] { background: var(--color-lit); }
+.unit[data-f='track'] { background: var(--color-clay); }
+.unit[data-f='ready'] { background: var(--color-jade); }
+.slots { @apply grid border-b border-guest; grid-template-columns: repeat(32, minmax(0, 1fr)); height: 80px; }
+.slots button { @apply flex flex-col items-center justify-end gap-[2px] px-[1px] pb-[2px] enabled:hover:bg-white/10 disabled:cursor-default aria-pressed:bg-white/20; }
+.slots .unit { width: 100%; max-width: 20px; flex: none; height: calc((76px - 2px * var(--most)) / var(--most)); }
+.now { @apply pointer-events-none absolute top-0 bottom-0 w-px bg-cream; }
+.scrub { @apply relative z-1 block w-full cursor-grab appearance-none bg-transparent; height: 24px; margin: -12px -8px 0; width: calc(100% + 16px); }
+.scrub::-webkit-slider-thumb { @apply appearance-none rounded-full bg-cream; width: 16px; height: 16px; }
+.scrub::-moz-range-thumb { @apply rounded-full border-0 bg-cream; width: 16px; height: 16px; }
+.scrub:focus-visible { outline-color: var(--color-cream); }
+.ticks { @apply relative h-4 text-xs leading-4 text-fog; margin-top: -4px; }
+.ticks span { @apply absolute -translate-x-1/2 whitespace-nowrap first:translate-x-0 last:-translate-x-full; }
+@media (max-width: 599px) { .ticks span:nth-child(even) { display: none; } }
+.building :focus-visible { outline-color: var(--color-cream); }
+
+/* ---------- cleaners ---------- */
+.team li button { @apply -mx-2 grid w-[calc(100%+16px)] px-2 items-center gap-x-2 border-b border-rule py-1.5 text-left text-sm leading-5 hover:bg-raised aria-pressed:bg-forest aria-pressed:text-cream max-md:min-h-11; grid-template-columns: minmax(0, 1fr) auto; }
+.team li button[aria-pressed='true'] .text-muted { color: inherit; }
+.team .bar { @apply block h-1.5 bg-raised; }
+.team .bar i { @apply block h-full bg-forest; }
+.team [aria-pressed='true'] .bar { background: rgb(255 255 255 / 0.2); }
+.team [aria-pressed='true'] .bar i { background: var(--color-cream); }
+.team .bar[data-over] i { background: var(--color-review); }
+
+/* ---------- phone floor sheet ---------- */
+.rooms { @apply mb-5 grid grid-cols-5 gap-1.5 bg-night p-2; }
+.rooms .cell { @apply h-12; }
+.rooms .cell > span { @apply text-sm text-black; }
+.rooms .cell[data-look='guest']:not(.lit) > span, .rooms .cell[data-look='closed'] > span { color: var(--color-cream); }
+.rooms .cell.picked { outline: 3px solid var(--color-cream); outline-offset: 0; }
+
+.undo { @apply fixed bottom-5 left-1/2 z-40 flex -translate-x-1/2 items-center gap-4 bg-ink py-2 pr-2 pl-4 text-sm whitespace-nowrap text-cream shadow-[0_8px_32px_rgb(0_0_0/.35)]; max-width: calc(100vw - 24px); }
+@media (min-width: 900px) { .undo { left: 24px; translate: none; } }
+.undo button { @apply min-h-9 bg-cream px-3 font-medium text-ink; }

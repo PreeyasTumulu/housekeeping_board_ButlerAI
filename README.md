@@ -13,6 +13,7 @@ Built for the Butler AI engineering internship exercise.
 - **Guest requests:** a guest types a request on `/guest`; an LLM turns it into tasks and notes on their room. Anything unclear, or any AI failure, goes to a *Needs review* inbox. The original text is always kept.
 - **Booking events** (stretch): `POST /api/events` accepts repeated and late events and still ends up correct.
 - **Arrivals first** (stretch): rooms with a guest arriving today are listed first.
+- **Manager view** (`/manager`, round two): one screen for one manager running a 500-room hotel. It shows the whole building, a ranked list of what to do next, and a fix on every problem. Front end only, on a simulated day. See [the design notes](docs/MANAGER_VIEW.md).
 
 ## Docs
 - [Product requirements](docs/PRD.md)
@@ -20,6 +21,7 @@ Built for the Butler AI engineering internship exercise.
 - [API](docs/API.md)
 - [Data model](docs/DATA_MODEL.md)
 - [Plan](docs/PLAN.md)
+- [Manager view for 500 rooms](docs/MANAGER_VIEW.md)
 - [UI audit of the reference site](docs/UI_AUDIT_CERVO.md) and [design system](docs/DESIGN_SYSTEM.md)
 
 ## Run locally
