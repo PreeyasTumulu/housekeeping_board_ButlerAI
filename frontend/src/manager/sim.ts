@@ -171,7 +171,7 @@ function build(): { plans: Plan[]; start: World } {
   const staying = plans.filter((p) => rooms[p.i].service).map((p) => p.i)
   const requests: GuestRequest[] = Array.from({ length: 66 }, (_, id) => {
     const at = between(OPEN + 10, 21 * 60)
-    return { id, room: staying[Math.floor(rnd() * staying.length)], text: ASKS[id % ASKS.length], at, 
+    return { id, room: staying[Math.floor(rnd() * staying.length)], text: ASKS[id % ASKS.length], at,
       doneAt: at + (id % 6 ? between(6, 16) : between(45, 70)), sent: false }
   }).sort((a, b) => a.at - b.at)
 

@@ -4,7 +4,7 @@
 .house { @apply flex min-h-dvh flex-col bg-ground; }
 
 /* ---------- top bar ---------- */
-.top { @apply sticky top-0 z-20 flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-border bg-ground px-4 py-2 md:h-14 md:flex-nowrap md:py-0 md:px-6; }
+.top { @apply z-20 flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-border bg-ground px-4 py-2 md:sticky md:top-0 md:h-14 md:flex-nowrap md:py-0 md:px-6; }
 .moments { @apply flex border border-forest; }
 .moments button { @apply min-h-11 px-3 text-sm font-medium whitespace-nowrap transition-colors not-first:border-l not-first:border-forest hover:bg-raised aria-pressed:bg-forest aria-pressed:text-cream md:min-h-9; }
 .top .job { @apply hidden font-normal xl:inline; }
@@ -49,7 +49,7 @@
 
 /* ---------- building ---------- */
 .legend { @apply flex flex-wrap items-center gap-x-1 gap-y-1; width: 100%; max-width: 1120px; margin-inline: auto; }
-.legend button { @apply flex min-h-11 items-center gap-1.5 px-2 text-sm transition-colors hover:bg-white/10 aria-pressed:bg-cream aria-pressed:text-ink md:min-h-8; }
+.legend button { @apply flex min-h-11 items-center gap-1.5 px-2 text-sm whitespace-nowrap transition-colors hover:bg-white/10 aria-pressed:bg-cream aria-pressed:text-ink md:min-h-8; }
 .legend b { @apply text-base font-medium; }
 .marks { @apply flex gap-3; }
 .marks span { @apply flex items-center gap-1.5 whitespace-nowrap; }

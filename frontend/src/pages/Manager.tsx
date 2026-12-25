@@ -166,7 +166,7 @@ export function Manager({ home = '/' }: { home?: string | null }) {
           </div>
           <div className="shown">
             <p role="status">
-              {shown ? <>{plural(shown.size, 'room')} shown <button onClick={() => setFilter(null)}>Show all</button></> : 'Each square is a room. Click one, or drag across several.'}
+              {shown ? <>{plural(shown.size, 'room')} shown <button onClick={() => setFilter(null)}>Show all</button></> : <>Each square is a room. <span className="md:hidden">Tap a floor to open it.</span><span className="max-md:hidden">Click one, or drag across several.</span></>}
             </p>
             <p className="marks" aria-hidden="true">
               <span><i className="swatch" data-look="cleaning" /> Being cleaned</span>
